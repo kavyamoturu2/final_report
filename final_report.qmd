@@ -1,0 +1,56 @@
+---
+title: "Final Report"
+format: html
+---
+
+## Introduction
+
+This is an introduction.
+
+```{python}
+import polars as pl
+from plotnine import *
+
+df = pl.read_csv("unicef_indicator_2.csv")
+
+df_clean = (
+    df
+    .filter(pl.col("obs_value").is_not_null())
+    .with_columns([
+        pl.col("time_period").cast(pl.Int64),
+        pl.col("obs_value").cast(pl.Float64)
+    ])
+)
+```
+
+```{python}
+bottom10 = (
+    df_clean
+    .group_by("country")
+    .agg(pl.mean("obs_value").alias("avg_value"))
+    .sort("avg_value")
+    .head(10)
+)
+
+ggplot(bottom10.to_pandas(), aes(x="reorder(country, avg_value)", y="avg_value")) + geom_col()
+```
+
+## Data Merge
+
+```{python}
+import polars as pl
+
+# Load unicef_metadata.csv
+metadata_df = pl.read_csv("unicef_metadata.csv")
+
+# Merge df_clean (from unicef_indicator_2) with metadata_df
+merged_unicef_df = df_clean.join(metadata_df, on="country", how="left")
+
+print("Metadata DataFrame head:")
+display(metadata_df.head())
+
+print("\nMerged UNICEF DataFrame head:")
+display(merged_unicef_df.head())
+```
+
+!quarto render final_report.qmd --to html
